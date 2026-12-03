@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -639,6 +639,23 @@ SQL
         $this->assertEquals($now->getTimestamp(), $users[1]->createdAt);
         $this->assertEquals(17, $users[1]->age);
 
+    }
+
+
+    public function testExecuteRaiseExceptionWithPreviousPDOException()
+    {
+        $statement = new PDOStatement(
+            $this->getPdo()->prepare("SELECT * FROM users WHERE user_id = :user_id")
+        );
+        try {
+            $statement->execute([
+                'user_name' => 'test1',
+            ]);
+            $this->fail('RuntimeException was not thrown.');
+        } catch (\RuntimeException $e) {
+            $this->assertInstanceOf(\PDOException::class, $e->getPrevious());
+            $this->assertStringContainsString($e->getPrevious()->getMessage(), $e->getMessage());
+        }
     }
 
 }

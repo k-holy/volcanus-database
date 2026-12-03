@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -77,6 +77,11 @@ abstract class AbstractDriver implements DriverInterface
         $className = sprintf('\Volcanus\Database\MetaData\%sMetaDataProcessor',
             ucfirst($driverName)
         );
+        if (!class_exists($className)) {
+            throw new \RuntimeException(
+                sprintf('The driver "%s" is not supported by MetaDataProcessor.', $driverName)
+            );
+        }
         return new $className();
     }
 
@@ -121,7 +126,7 @@ abstract class AbstractDriver implements DriverInterface
      *
      * @return string
      */
-    public function getLastQuery(): string
+    public function getLastQuery(): ?string
     {
         return $this->lastQuery;
     }

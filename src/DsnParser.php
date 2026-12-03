@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -26,7 +26,7 @@ class DsnParser
      *
      * @param string|null $dsn DSN文字列
      */
-    public function __construct(?string $dsn = null)
+    public function __construct(#[\SensitiveParameter] ?string $dsn = null)
     {
         $this->initialize($dsn);
     }
@@ -37,7 +37,7 @@ class DsnParser
      * @param string|null $dsn DSN文字列
      * @return self
      */
-    public function initialize(?string $dsn = null): self
+    public function initialize(#[\SensitiveParameter] ?string $dsn = null): self
     {
         $this->attributes = [
             'driver' => null,
@@ -90,7 +90,7 @@ class DsnParser
      * @param string $dsn DSN文字列
      * @return array
      */
-    public function parse(string $dsn): array
+    public function parse(#[\SensitiveParameter] string $dsn): array
     {
 
         $this->attributes = [
@@ -106,8 +106,9 @@ class DsnParser
         $value = $this->parseDriver($dsn);
 
         if (!isset($this->attributes['driver'])) {
+            // DSN文字列には認証情報が含まれる可能性があるため、メッセージには含めない
             throw new \InvalidArgumentException(
-                sprintf('Invalid DSN string "%s" to parse.', $dsn)
+                'Invalid DSN string to parse.'
             );
         }
 
@@ -243,7 +244,9 @@ class DsnParser
         $endOfDatabase = strpos($value, '?');
 
         if ($endOfDatabase === false) {
-            $this->attributes['database'] = $value;
+            if (strlen($value) >= 1) {
+                $this->attributes['database'] = rawurldecode($value);
+            }
         } else {
             $database = substr($value, 0, $endOfDatabase);
             if (strlen($database) >= 1) {

@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -166,6 +166,9 @@ abstract class AbstractPropertyAccessor implements \ArrayAccess, \IteratorAggreg
      */
     public function offsetExists(mixed $name): bool
     {
+        if (!is_string($name)) {
+            return false;
+        }
         return $this->__isset($name);
     }
 
@@ -177,6 +180,11 @@ abstract class AbstractPropertyAccessor implements \ArrayAccess, \IteratorAggreg
      */
     public function offsetGet(mixed $name): mixed
     {
+        if (!is_string($name)) {
+            throw new \InvalidArgumentException(
+                sprintf('The property name must be a string, %s given.', get_debug_type($name))
+            );
+        }
         return $this->__get($name);
     }
 
@@ -189,7 +197,7 @@ abstract class AbstractPropertyAccessor implements \ArrayAccess, \IteratorAggreg
      */
     public function offsetSet(mixed $name, mixed $value): void
     {
-        $this->__set($name, $value);
+        $this->__set((string)(is_scalar($name) ? $name : get_debug_type($name)), $value);
     }
 
     /**
@@ -200,7 +208,7 @@ abstract class AbstractPropertyAccessor implements \ArrayAccess, \IteratorAggreg
      */
     public function offsetUnset(mixed $name): void
     {
-        $this->__unset($name);
+        $this->__unset((string)(is_scalar($name) ? $name : get_debug_type($name)));
     }
 
 }

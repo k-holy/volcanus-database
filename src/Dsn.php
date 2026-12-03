@@ -1,7 +1,7 @@
 <?php /** @noinspection PhpUnused */
 
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -78,7 +78,7 @@ class Dsn extends AbstractPropertyAccessor
      * @param string $dsn
      * @return self
      */
-    public static function createFromString(string $dsn): Dsn
+    public static function createFromString(#[\SensitiveParameter] string $dsn): Dsn
     {
         $parser = new DsnParser($dsn);
         return new self($parser->getAttributes());
@@ -92,6 +92,28 @@ class Dsn extends AbstractPropertyAccessor
     public function toPdo(): string
     {
         $options = $this->options;
+
+        // DSNの区切り文字 ; を含む値は、別のパラメータを注入できてしまうため受け付けない
+        if ($this->driver === 'mysql' || $this->driver === 'pgsql') {
+            $values = [
+                'hostname' => $this->hostname,
+                'port' => $this->port,
+                'database' => $this->database,
+                'unix_socket' => $this->options['unix_socket'] ?? null,
+                'charset' => $this->options['charset'] ?? null,
+            ];
+            if ($this->driver === 'pgsql') {
+                $values['username'] = $this->username;
+                $values['password'] = $this->password;
+            }
+            foreach ($values as $name => $value) {
+                if (is_string($value) && str_contains($value, ';')) {
+                    throw new \InvalidArgumentException(
+                        sprintf('The DSN parameter "%s" must not contain ";".', $name)
+                    );
+                }
+            }
+        }
 
         switch ($this->driver) {
             case 'sqlite':

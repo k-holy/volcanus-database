@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -80,13 +80,13 @@ class PdoStatement implements StatementInterface
         }
         try {
             return $this->statement->execute();
-        } catch (\PDOException) {
+        } catch (\PDOException $e) {
             ob_start();
             $this->statement->debugDumpParams();
             $debug = ob_get_contents();
             ob_end_clean();
             throw new \RuntimeException(
-                sprintf('execute prepared statement failed. "%s"', $debug)
+                sprintf('execute prepared statement failed. %s "%s"', $e->getMessage(), $debug), 0, $e
             );
         }
     }

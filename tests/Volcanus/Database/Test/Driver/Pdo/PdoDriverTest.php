@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -328,6 +328,32 @@ SQL
         ]);
         $user = $statement->fetch();
         $this->assertEquals('Baz-%RIK%-3', $user['name']);
+    }
+
+
+    public function testGetLastQueryReturnNullBeforeQuery()
+    {
+        $driver = new PdoDriver($this->getPdo());
+        $this->assertNull($driver->getLastQuery());
+    }
+
+    public function testConstructWithPdoOfDriverNotSupportedByMetaDataProcessor()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $pdo->method('getAttribute')
+            ->willReturn('pgsql');
+        $driver = new PdoDriver($pdo);
+        $this->assertEquals('pgsql', $driver->getDriverName());
+    }
+
+    public function testCreateMetaDataProcessorRaiseExceptionWhenDriverIsNotSupported()
+    {
+        $this->expectException(\RuntimeException::class);
+        $pdo = $this->createMock(\PDO::class);
+        $pdo->method('getAttribute')
+            ->willReturn('pgsql');
+        $driver = new PdoDriver($pdo);
+        $driver->createMetaDataProcessor();
     }
 
 }

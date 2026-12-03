@@ -1,7 +1,7 @@
 <?php /** @noinspection PhpMultipleClassesDeclarationsInOneFile */
 
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -196,6 +196,29 @@ class AbstractPropertyAccessorTest extends \PHPUnit\Framework\TestCase
             'string' => 'Foo',
         ]);
         unset($test['string']);
+    }
+
+
+    public function testOffsetExistsReturnFalseWhenOffsetIsNotString()
+    {
+        $test = new Test();
+        $this->assertFalse(isset($test[null]));
+        $this->assertFalse(isset($test[0]));
+    }
+
+    public function testOffsetGetRaiseExceptionWhenOffsetIsNotString()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $test = new Test();
+        /** @noinspection PhpUnusedLocalVariableInspection */
+        $value = $test[null];
+    }
+
+    public function testOffsetSetRaiseLogicExceptionWhenOffsetIsNull()
+    {
+        $this->expectException(\LogicException::class);
+        $test = new Test();
+        $test[] = 'value';
     }
 
 }
