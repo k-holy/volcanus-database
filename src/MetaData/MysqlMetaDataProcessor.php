@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -136,7 +136,26 @@ class MysqlMetaDataProcessor extends AbstractMetaDataProcessor
      */
     private function showFullColumnsFrom(string $table): string
     {
-        return sprintf('SHOW FULL COLUMNS FROM %s', $table);
+        return sprintf('SHOW FULL COLUMNS FROM %s', $this->quoteIdentifier($table));
+    }
+
+    /**
+     * テーブル名を識別子としてクォートします。
+     * "database.table" 形式はそれぞれをクォートし、クォート済みの名前はそのまま扱います。
+     *
+     * @param string $name
+     * @return string
+     */
+    private function quoteIdentifier(string $name): string
+    {
+        $parts = [];
+        foreach (preg_split('/\.(?=(?:[^`]*`[^`]*`)*[^`]*$)/', $name) as $part) {
+            if (strlen($part) >= 2 && str_starts_with($part, '`') && str_ends_with($part, '`')) {
+                $part = str_replace('``', '`', substr($part, 1, -1));
+            }
+            $parts[] = '`' . str_replace('`', '``', $part) . '`';
+        }
+        return implode('.', $parts);
     }
 
 }

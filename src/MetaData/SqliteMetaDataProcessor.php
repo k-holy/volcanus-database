@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -68,6 +68,10 @@ class SqliteMetaDataProcessor extends AbstractMetaDataProcessor
         foreach ($indexListStatement as $cols) {
             $indexInfoStatement = $driver->query($this->indexInfoOf($cols['name']));
             $indexInfo = $indexInfoStatement->fetch();
+            // 式インデックス等で列名が取得できない場合は対象外
+            if (!is_array($indexInfo) || !isset($indexInfo['name'])) {
+                continue;
+            }
             $indexes[$indexInfo['name']] = $cols;
         }
 
@@ -131,7 +135,7 @@ class SqliteMetaDataProcessor extends AbstractMetaDataProcessor
      */
     private function tableInfoOf(string $table): string
     {
-        return sprintf('PRAGMA table_info(%s);', $table);
+        return sprintf('PRAGMA table_info(%s);', $this->quoteIdentifier($table));
     }
 
     /**
@@ -142,7 +146,7 @@ class SqliteMetaDataProcessor extends AbstractMetaDataProcessor
      */
     private function indexListOf(string $table): string
     {
-        return sprintf('PRAGMA index_list(%s);', $table);
+        return sprintf('PRAGMA index_list(%s);', $this->quoteIdentifier($table));
     }
 
     /**
@@ -153,7 +157,22 @@ class SqliteMetaDataProcessor extends AbstractMetaDataProcessor
      */
     private function indexInfoOf(string $name): string
     {
-        return sprintf('PRAGMA index_info(%s);', $name);
+        return sprintf('PRAGMA index_info(%s);', $this->quoteIdentifier($name));
+    }
+
+    /**
+     * テーブル名・インデックス名を識別子としてクォートします。
+     * クォート済みの名前はそのまま扱います。
+     *
+     * @param string $name
+     * @return string
+     */
+    private function quoteIdentifier(string $name): string
+    {
+        if (strlen($name) >= 2 && str_starts_with($name, '"') && str_ends_with($name, '"')) {
+            $name = str_replace('""', '"', substr($name, 1, -1));
+        }
+        return '"' . str_replace('"', '""', $name) . '"';
     }
 
 }

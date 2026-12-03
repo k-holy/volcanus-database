@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -8,6 +8,7 @@
 
 namespace Volcanus\Database\Test\MetaData;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Volcanus\Database\Driver\DriverInterface;
 use Volcanus\Database\Driver\StatementInterface;
@@ -576,6 +577,38 @@ class MysqlMetaDataProcessorTest extends \PHPUnit\Framework\TestCase
             ->willReturn($statementInterface);
 
         return $driverInterface;
+    }
+
+
+    #[DataProvider('provideTableNames')]
+    public function testGetMetaColumnsQuoteTableName(string $table, string $expected)
+    {
+        /** @var $statementInterface StatementInterface|MockObject */
+        $statementInterface = $this->createMock(StatementInterface::class);
+        $statementInterface->method('getIterator')
+            ->willReturn(new \ArrayIterator([]));
+
+        /** @var $driverInterface DriverInterface|MockObject */
+        $driverInterface = $this->createMock(DriverInterface::class);
+        $driverInterface->expects($this->once())
+            ->method('query')
+            ->with(sprintf('SHOW FULL COLUMNS FROM %s', $expected))
+            ->willReturn($statementInterface);
+
+        $metaDataProcessor = new MysqlMetaDataProcessor();
+        $metaDataProcessor->getMetaColumns($driverInterface, $table);
+    }
+
+    public static function provideTableNames(): array
+    {
+        return [
+            ['users', '`users`'],
+            ['test.users', '`test`.`users`'],
+            ['`test`.`users`', '`test`.`users`'],
+            ['`my.table`', '`my.table`'],
+            ['users; DROP TABLE users', '`users; DROP TABLE users`'],
+            ['us`ers', '`us``ers`'],
+        ];
     }
 
 }
