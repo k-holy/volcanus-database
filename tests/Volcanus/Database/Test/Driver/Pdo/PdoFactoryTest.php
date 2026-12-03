@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -66,6 +66,28 @@ class PdoFactoryTest extends \PHPUnit\Framework\TestCase
         $this->expectException(\InvalidArgumentException::class);
         /** @noinspection PhpUnusedLocalVariableInspection */
         $pdo = PdoFactory::create('unsupported-driver:');
+    }
+
+
+    public function testCreateRaiseExceptionWithoutPasswordInMessage()
+    {
+        try {
+            PdoFactory::create('unknown:host=localhost;password=secret;dbname=test');
+            $this->fail('InvalidArgumentException was not thrown.');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringNotContainsString('secret', $e->getMessage());
+            $this->assertStringContainsString('password=***', $e->getMessage());
+        }
+    }
+
+    public function testCreateHidesSensitiveParametersInTrace()
+    {
+        try {
+            PdoFactory::create('unknown:host=localhost;password=secret', 'user', 'secret');
+            $this->fail('InvalidArgumentException was not thrown.');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringNotContainsString('secret', print_r($e->getTrace(), true));
+        }
     }
 
 }

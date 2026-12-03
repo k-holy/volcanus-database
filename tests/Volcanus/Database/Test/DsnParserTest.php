@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -293,6 +293,24 @@ class DsnParserTest extends \PHPUnit\Framework\TestCase
         $this->expectException(\InvalidArgumentException::class);
         /** @noinspection PhpUnusedLocalVariableInspection */
         $parser = new DsnParser('username:password@hostname:port/database?option=value');
+    }
+
+
+    public function testParseDecodeDatabaseWithoutOptions()
+    {
+        $parser = new DsnParser('mysql://user:pass@localhost/my%20database');
+        $attributes = $parser->getAttributes();
+        $this->assertEquals('my database', $attributes['database']);
+    }
+
+    public function testParseRaiseExceptionWithoutCredentialsInMessage()
+    {
+        try {
+            new DsnParser('user:secret@localhost');
+            $this->fail('InvalidArgumentException was not thrown.');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringNotContainsString('secret', $e->getMessage());
+        }
     }
 
 }

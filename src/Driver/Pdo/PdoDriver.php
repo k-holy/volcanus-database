@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -42,7 +42,8 @@ class PdoDriver extends AbstractDriver
     {
         if (isset($pdo)) {
             $this->pdo = $pdo;
-            if (!isset($metaDataProcessor)) {
+            // MetaDataProcessorが用意されていないドライバ(pgsql等)の場合は設定しない
+            if (!isset($metaDataProcessor) && $this->supportsMetaDataProcessor()) {
                 $metaDataProcessor = $this->createMetaDataProcessor();
             }
         }
@@ -218,6 +219,19 @@ class PdoDriver extends AbstractDriver
             );
         }
         return $this->pdo->exec($query);
+    }
+
+    /**
+     * 接続中のドライバに対応するMetaDataProcessorがあるかどうかを返します。
+     *
+     * @return bool
+     */
+    private function supportsMetaDataProcessor(): bool
+    {
+        $driverName = $this->getDriverName();
+        return isset($driverName) && class_exists(
+            sprintf('\Volcanus\Database\MetaData\%sMetaDataProcessor', ucfirst($driverName))
+        );
     }
 
 }

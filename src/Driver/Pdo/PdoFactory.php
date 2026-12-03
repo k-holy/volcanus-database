@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -28,7 +28,7 @@ class PdoFactory
      * @param array $options 接続オプションの配列
      * @return \PDO
      */
-    public static function create(string $dsn, ?string $username = null, ?string $password = null, array $options = []): \PDO
+    public static function create(#[\SensitiveParameter] string $dsn, ?string $username = null, #[\SensitiveParameter] ?string $password = null, array $options = []): \PDO
     {
 
         if (!isset($options[\PDO::ATTR_ERRMODE])) {
@@ -38,8 +38,9 @@ class PdoFactory
         try {
             $pdo = new \PDO($dsn, $username, $password, $options);
         } catch (\PDOException $e) {
+            // DSN文字列に含まれるパスワードはメッセージに出力しない
             throw new \InvalidArgumentException(
-                sprintf('Invalid DSN:"%s"', $dsn), 0, $e
+                sprintf('Invalid DSN:"%s"', preg_replace('/(?<=password=)[^;]*/i', '***', $dsn)), 0, $e
             );
         }
 

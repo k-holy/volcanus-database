@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -91,6 +91,40 @@ class DsnTest extends \PHPUnit\Framework\TestCase
             ],
         ]);
         $dsn->toPdo();
+    }
+
+
+    public function testToPdoRaiseExceptionWhenMysqlParameterContainsSemicolon()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $dsn = new Dsn([
+            'driver' => 'mysql',
+            'hostname' => 'localhost',
+            'database' => 'test;host=example.com',
+        ]);
+        $dsn->toPdo();
+    }
+
+    public function testToPdoRaiseExceptionWhenPgsqlPasswordContainsSemicolon()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $dsn = new Dsn([
+            'driver' => 'pgsql',
+            'hostname' => 'localhost',
+            'database' => 'test',
+            'username' => 'user',
+            'password' => 'pass;host=example.com',
+        ]);
+        $dsn->toPdo();
+    }
+
+    public function testToPdoSqliteAcceptsSemicolonInPath()
+    {
+        $dsn = new Dsn([
+            'driver' => 'sqlite',
+            'database' => '/path/to/a;b.sqlite',
+        ]);
+        $this->assertEquals('sqlite:/path/to/a;b.sqlite', $dsn->toPdo());
     }
 
 }

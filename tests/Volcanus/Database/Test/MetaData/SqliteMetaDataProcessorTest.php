@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -314,6 +314,28 @@ SQL
         $this->assertNull($metaColumns['user_name']->comment);
         $this->assertNull($metaColumns['user_decimal']->comment);
         $this->assertNull($metaColumns['user_binary']->comment);
+    }
+
+
+    public function testGetMetaColumnsQuoteTableName()
+    {
+        $pdo = new \PDO('sqlite::memory:');
+        $pdo->exec('CREATE TABLE "user""s table" (id INTEGER NOT NULL PRIMARY KEY, name TEXT UNIQUE)');
+        $pdo->exec('CREATE INDEX ix_lower_name ON "user""s table"(lower(name))');
+        $metaDataProcessor = new SqliteMetaDataProcessor();
+        $metaColumns = $metaDataProcessor->getMetaColumns(new PdoDriver($pdo), 'user"s table');
+        $this->assertEquals(['id', 'name'], array_keys($metaColumns));
+        $this->assertTrue($metaColumns['name']->uniqueKey);
+    }
+
+    public function testGetMetaColumnsDoNotExecuteInjectedQuery()
+    {
+        $pdo = new \PDO('sqlite::memory:');
+        $pdo->exec('CREATE TABLE users (id INTEGER NOT NULL PRIMARY KEY)');
+        $metaDataProcessor = new SqliteMetaDataProcessor();
+        $metaColumns = $metaDataProcessor->getMetaColumns(new PdoDriver($pdo), 'users); DROP TABLE users; --');
+        $this->assertCount(0, $metaColumns);
+        $this->assertEquals(1, $pdo->query("SELECT count(*) FROM sqlite_master WHERE name = 'users'")->fetchColumn());
     }
 
 }
